@@ -3,6 +3,26 @@
 #include <cmath>
 #include <Math.hpp>
 
+static constexpr Color Baycentric(
+    Color a, Color b, Color c,
+    f32 u, f32 v, f32 w)
+{
+    // Cp = Ca * u + Cb * v + Cc * w
+    const auto interpolate = [=](u8 x, u8 y, u8 z)
+    {
+        return static_cast<u8>(
+            std::clamp(x*u + y*v + z*w, 0.0f, 255.0f) + 0.5f
+        );
+    };
+
+    return {
+        interpolate(a.r, b.r, c.r),
+        interpolate(a.g, b.g, c.g),
+        interpolate(a.b, b.b, c.b),
+        interpolate(a.a, b.a, c.a),
+    };
+}
+
 void Renderer::Clear(const Color color) {
     SDL_ClearSurface(surface->surface, color.r, color.g, color.b, color.a);
 }
@@ -53,17 +73,34 @@ void Renderer::FillTriangle(Vertex2D a, Vertex2D b, Vertex2D c) {
     const auto size = surface->Size();
     if (EdgeFunction(a.position, b.position, c.position) == 0.0f) return;
 
-    const int minX = std::max(0, static_cast<int>(std::floor(std::min({a.position.x,b.position.x,c.position.x}))));
-    const int minY = std::max(0, static_cast<int>(std::floor(std::min({a.position.y,b.position.y,c.position.y}))));
-    const int maxX = std::min(size.x - 1, static_cast<int>(std::ceil(std::max({a.position.x,b.position.x,c.position.x}))));
-    const int maxY = std::min(size.y - 1, static_cast<int>(std::ceil(std::max({a.position.y,b.position.y,c.position.y}))));
+    const f32 area = EdgeFunction(a.position, b.position, c.position);
+    if (area == 0.0f) return;
+    const f32 invArea = 1.0f / area;
 
-    for (int y = minY; y <= maxY; y++) {
-        for (int x = minX; x <= maxX; x++) {
-            if (IsPointInsideTriangle(a.position, b.position, c.position, {x + 0.5f, y + 0.5f})) {
-                // TODO: Switch to interpolated color
-                surface->SetPixel({x, y}, a.color);
-            }
+    const i32 minX = std::max(0, static_cast<i32>(std::floor(std::min({a.position.x,b.position.x,c.position.x}))));
+    const i32 minY = std::max(0, static_cast<i32>(std::floor(std::min({a.position.y,b.position.y,c.position.y}))));
+    const i32 maxX = std::min(size.x - 1, static_cast<i32>(std::ceil(std::max({a.position.x,b.position.x,c.position.x}))));
+    const i32 maxY = std::min(size.y - 1, static_cast<i32>(std::ceil(std::max({a.position.y,b.position.y,c.position.y}))));
+
+    for (i32 y = minY; y <= maxY; y++) {
+        for (i32 x = minX; x <= maxX; x++) {
+            const Vec2F p {x + 0.5f, y + 0.5f};
+
+            const f32 e0 = EdgeFunction(b.position, c.position, p);
+            const f32 e1 = EdgeFunction(c.position, a.position, p);
+            const f32 e2 = EdgeFunction(a.position, b.position, p);
+
+            const bool inside = (e0 >= 0 && e1 >= 0 && e2 >= 0) || (e0 <= 0 && e1 <= 0 && e2 <= 0);
+
+            if (!inside) continue;
+
+            const f32 u = e0 * invArea;
+            const f32 v = e1 * invArea;
+            const f32 w = e2 * invArea;
+
+            const Color color = Baycentric(a.color, b.color, c.color, u, v, w);
+
+            surface->SetPixel({x, y}, color);
         }
     }
 }

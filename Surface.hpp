@@ -20,7 +20,7 @@ struct Surface {
 
     void SetPixel(const Vec2I pos, const Color color) {
         assert(pos.x >= 0 && pos.x < surface->w && pos.y >= 0 && pos.y < surface->h);
-        reinterpret_cast<Color*>(surface->pixels)[surface->w * pos.y + pos.x] = color;
+        reinterpret_cast<Color*>(surface->pixels)[surface->w * pos.y + pos.x] = color.toBGRA();
     }
 
     const Vec2I Size() const {
