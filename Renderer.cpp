@@ -2,6 +2,103 @@
 #include <SDL3/SDL.h>
 #include <cmath>
 #include <Math.hpp>
+#include <array>
+
+static constexpr std::array<Vec4F, 6> clipPlanes {{
+    {1, 0, 0, 1},
+    {-1, 0, 0, 1},
+    {0, 1, 0, 1},
+    {0, -1, 0, 1},
+    {0, 0, 1, 1},
+    {0, 0, -1, 1},
+}};
+
+static ClipVertex Intersect(const ClipVertex& a,
+                            const ClipVertex& b,
+                            const f32 da,
+                            const f32 db
+                            ) {
+    const f32 t = da / (da - db);
+
+    return {
+        Lerp(a.position, b.position, t),
+        Lerp(a.color, b.color, t)
+    };
+}
+
+static u32 ClipAgainstPlane(const ClipBuffer& input, const u32 count, ClipBuffer& output, const Vec4F& plane) {
+    if (count == 0) return 0;
+
+    u32 outputCount = 0;
+
+    ClipVertex previous = input[count-1];
+    f32 previousDist = Dot(previous.position, plane);
+
+    for (u32 i = 0; i < count; i++) {
+        const ClipVertex& current = input[i];
+
+        const f32 currentDist = Dot(current.position, plane);
+
+        if ((previousDist > 0 && currentDist < 0) || (previousDist < 0 && currentDist > 0)) {
+            output[outputCount++] = Intersect(
+                previous,
+                current,
+                previousDist,
+                currentDist);
+
+        }
+
+        if (currentDist >= 0)
+            output[outputCount++] = current;
+
+        previous = current;
+        previousDist = currentDist;
+    }
+
+    return outputCount;
+}
+
+static u32 ClipTriangle(
+    const ClipVertex& a,
+    const ClipVertex& b,
+    const ClipVertex& c,
+    ClipBuffer& result) {
+    ClipBuffer temporary{};
+
+    result[0] = a;
+    result[1] = b;
+    result[2] = c;
+
+    ClipBuffer* input = &result;
+    ClipBuffer* output = &temporary;
+
+    u32 count = 3;
+
+    for (const auto& plane : clipPlanes) {
+        count = ClipAgainstPlane(*input, count, *output, plane);
+
+        if (count < 3) return 0;
+        std::swap(input, output);
+    }
+
+    if (input != &result)
+        std::copy_n(input->begin(), count, result.begin());
+
+    return count;
+}
+
+static Vertex2D ProjectVertex(const ClipVertex& vertex) {
+    const f32 invW = 1.0f / vertex.position.w;
+
+    return {
+        {
+            vertex.position.x * invW,
+            vertex.position.y * invW
+        },
+        vertex.color,
+        vertex.position.z * invW
+    };
+}
 
 static constexpr Color Baycentric(
     Color a, Color b, Color c,
@@ -142,26 +239,60 @@ void Renderer::DrawPolygon(const std::vector<Vertex2D>& vertices, const std::vec
 }
 
 void Renderer::DrawPolygon(const std::vector<Vertex3D>& vertices, const std::vector<u32>& indices, const Mat4F& mvp, const RasterMode mode) {
-    std::vector<Vertex2D> projected(vertices.size());
+    assert(indices.size() % 3 == 0);
 
-    for (std::size_t i = 0; i < vertices.size(); i++) {
+    std::vector<ClipVertex> transformed(vertices.size());
 
-        const Vertex3D& vertex = vertices[i];
-        const Vec4F clip = mvp * Vec4F(vertex.position.x, vertex.position.y, vertex.position.z, 1.0f);
-
-        // Temp restriction until clipping is impl
-        if (clip.w <= 0.0f) return;
-
-        const Vec3F ndc = clip.xyz() / clip.w;
-
-        projected[i] = {
-            {ndc.x, ndc.y},
-            vertex.color,
-            ndc.z
+    for (u64 i = 0; i < vertices.size(); i++) {
+        transformed[i] = {
+            mvp * Vec4F(vertices[i].position, 1.0f),
+            vertices[i].color
         };
     }
 
-    DrawPolygon(projected, indices, mode);
+    ClipBuffer clipped{};
+    std::array<Vertex2D, 9> projected{};
+
+    for (std::size_t i = 0; i < indices.size(); i += 3) {
+        assert(indices[i]     < vertices.size());
+        assert(indices[i + 1] < vertices.size());
+        assert(indices[i + 2] < vertices.size());
+
+        const auto& a = transformed[indices[i]];
+        const auto& b = transformed[indices[i + 1]];
+        const auto& c = transformed[indices[i + 2]];
+
+        // Homogeneous clipping
+        const u32 count = ClipTriangle(a, b, c, clipped);
+
+        if (count < 3)
+            continue;
+
+        // Perspective division
+        bool valid = true;
+
+        for (u32 j = 0; j < count; ++j) {
+            if (clipped[j].position.w <= 0.0f) {
+                valid = false;
+                break;
+            }
+
+            projected[j] = ProjectVertex(clipped[j]);
+        }
+
+        if (!valid)
+            continue;
+
+        // Triangulate the resulting convex polygon
+        for (u32 j = 1; j + 1 < count; ++j) {
+            DrawTriangle(
+                projected[0],
+                projected[j],
+                projected[j + 1],
+                mode
+                );
+        }
+    }
 }
 
 void Renderer::DrawText(const TextBitmap& text, const Vec2I position, const Color color) {

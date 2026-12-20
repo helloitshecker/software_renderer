@@ -169,6 +169,90 @@ struct Vec4 {
     }
 
     constexpr bool operator==(const Vec4&) const = default;
+
+    constexpr Vec4 operator+() const noexcept {
+        return *this;
+    }
+
+    constexpr Vec4 operator-() const noexcept {
+        return {-x, -y, -z, -w};
+    }
+
+    constexpr Vec4 operator+(const Vec4& v) const noexcept {
+        return {x + v.x, y + v.y, z + v.z, w + v.w};
+    }
+
+    constexpr Vec4 operator-(const Vec4& v) const noexcept {
+        return {x - v.x, y - v.y, z - v.z, w - v.w};
+    }
+
+    constexpr Vec4 operator*(const Vec4& v) const noexcept {
+        return {x * v.x, y * v.y, z * v.z, w * v.w};
+    }
+
+    constexpr Vec4 operator/(const Vec4& v) const noexcept {
+        return {x / v.x, y / v.y, z / v.z, w / v.w};
+    }
+
+    constexpr Vec4 operator*(T s) const noexcept {
+        return {x * s, y * s, z * s, w * s};
+    }
+
+    constexpr Vec4 operator/(T s) const noexcept {
+        return {x / s, y / s, z / s, w / s};
+    }
+
+    friend constexpr Vec4 operator*(T s, const Vec4& v) noexcept {
+        return v * s;
+    }
+
+    constexpr Vec4& operator+=(const Vec4& v) noexcept {
+        x += v.x;
+        y += v.y;
+        z += v.z;
+        w += v.w;
+        return *this;
+    }
+
+    constexpr Vec4& operator-=(const Vec4& v) noexcept {
+        x -= v.x;
+        y -= v.y;
+        z -= v.z;
+        w -= v.w;
+        return *this;
+    }
+
+    constexpr Vec4& operator*=(const Vec4& v) noexcept {
+        x *= v.x;
+        y *= v.y;
+        z *= v.z;
+        w *= v.w;
+        return *this;
+    }
+
+    constexpr Vec4& operator/=(const Vec4& v) noexcept {
+        x /= v.x;
+        y /= v.y;
+        z /= v.z;
+        w /= v.w;
+        return *this;
+    }
+
+    constexpr Vec4& operator*=(T s) noexcept {
+        x *= s;
+        y *= s;
+        z *= s;
+        w *= s;
+        return *this;
+    }
+
+    constexpr Vec4& operator/=(T s) noexcept {
+        x /= s;
+        y /= s;
+        z /= s;
+        w /= s;
+        return *this;
+    }
 };
 
 using Vec4F = Vec4<f32>;
@@ -239,9 +323,16 @@ struct Vertex2D {
 };
 
 struct Vertex3D {
-    Vec3D position{};
+    Vec3F position{};
     Color color{255, 255, 255, 255};
 };
+
+struct ClipVertex {
+    Vec4F position{};
+    Color color{};
+};
+
+using ClipBuffer = std::array<ClipVertex, 9>;
 
 constexpr inline Vec2I NDCToScreen(const Vec2I size, const Vec2F point) {
     return Vec2I(
@@ -410,4 +501,21 @@ Mat4<T> Perspective(T fov, T aspect, T nearPlane, T farPlane) noexcept {
         0,          0, a, b,
         0,          0, -1, 0
     };
+}
+
+template<typename T>
+constexpr T Dot(const Vec4<T>& a, const Vec4<T>& b) noexcept {
+    return a.x * b.x +
+           a.y * b.y +
+           a.z * b.z +
+           a.w * b.w;
+}
+
+template<std::floating_point T>
+constexpr Vec4<T> Lerp(
+    const Vec4<T>& a,
+    const Vec4<T>& b,
+    T t) noexcept
+{
+    return a + (b - a) * t;
 }

@@ -88,7 +88,7 @@ int main(int argc, char* argv[]) {
 
 
         angle += delta;
-        const Mat4F model = Translate(Vec3F{0.0f, 0.0f, -2.5f}) * RotateY(angle) * RotateX(angle * 0.7f);
+        const Mat4F model = Translate(Vec3F{0.0f, 0.0f, -1.5f + std::sin(angle) * 2.0f}) * RotateY(angle) * RotateX(angle * 0.7f);
         const Mat4F mvp = projection * model;
 
         renderer.Clear({0, 0, 0, 255});
