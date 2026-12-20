@@ -17,6 +17,9 @@ add_executable(software_renderer
     Types.hpp
     Surface.hpp
     Surface.cpp
+    Renderer.hpp
+    Renderer.cpp
+    Math.hpp
 )
 
 include(GNUInstallDirs)
