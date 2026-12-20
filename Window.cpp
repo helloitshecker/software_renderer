@@ -55,7 +55,7 @@ void Window::Update() {
 
     SDL_UpdateWindowSurface(static_cast<SDL_Window*>(window));
     // TODO: Change this ples
-    SDL_Delay(16);
+    // SDL_Delay(16);
 }
 
 Vec2I Window::Size() {

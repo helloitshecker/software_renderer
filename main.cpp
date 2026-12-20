@@ -5,6 +5,8 @@
 #include <Math.hpp>
 #include <vector>
 #include <Renderer.hpp>
+#include <Font.hpp>
+#include <Time.hpp>
 
 const std::vector<Vertex2D> vertices {
     {{ 0.0f,  0.9f}, {255,   0,   0, 255}},
@@ -67,9 +69,68 @@ int main(int argc, char* argv[]) {
 
     Renderer renderer(surface);
 
+    Font font{};
+    if (!font.Load("../../Roboto-Regular.ttf", 16)) {
+        std::println(stderr, "Failed to load font file!");
+    }
+
+    const auto fps_static = font.Rasterize("FPS:");
+
+    auto lastFrame = Clock::now();
+
+
+    const auto size = surface->Size();
+    const f32 aspect = static_cast<f32>(size.x) / size.y;
+    const Mat4F projection = Perspective(
+        std::numbers::pi_v<f32> / 3.0f,
+        aspect,
+        0.1f,
+        100.0f
+        );
+
+    f32 angle = 0.0f;
+    std::vector<Vertex2D> transformed = vertices;
+
     while (!window.ShouldClose()) {
+
+        const auto notLastFrame = Clock::now();
+        const f32 delta = std::chrono::duration<f32>(notLastFrame - lastFrame).count();
+        lastFrame = notLastFrame;
+
+        const f32 fps = 1.0f / delta;
+        const auto fps_dynamic = font.Rasterize(std::format("{:.2f}", fps));
+
+
+
+        angle += delta;
+        const Mat4F model = Translate(Vec3F{0, 0, -3}) * RotateY(angle) * RotateX(angle * 0.5f);
+        const Mat4F mvp = projection * model;
+
+        for (u64 i = 0; i < vertices.size(); i++) {
+            const auto& v = vertices[i];
+
+            const Vec4F clip = mvp * Vec4F(v.position.x,
+                v.position.y,
+                0.0f,
+                1.0f
+            );
+
+            const Vec3F ndc = clip.xyz() / clip.w;
+
+            transformed[i].position = {
+                ndc.x,
+                ndc.y
+            };
+        }
+
+
         renderer.Clear({0, 0, 0, 255});
-        renderer.DrawPolygon(vertices, indices, Renderer::RasterMode::FILL);
+        renderer.DrawPolygon(transformed, indices, Renderer::RasterMode::FILL);
+
+
+        // Text draw always at end, need it :)
+        renderer.DrawText(fps_static, {20, 20}, {255, 255, 255, 255});
+        renderer.DrawText(fps_dynamic, {60, 20}, {252, 227, 3, 255});
         window.Update();
     }
 

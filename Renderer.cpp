@@ -132,3 +132,34 @@ void Renderer::DrawPolygon(const std::vector<Vertex2D>& vertices, const std::vec
         DrawTriangle(vertices[indices[i]], vertices[indices[i+1]], vertices[indices[i+2]], mode);
     }
 }
+
+void Renderer::DrawText(const TextBitmap& text, const Vec2I position, const Color color) {
+    const Vec2I size = surface->Size();
+
+    for (i32 y = 0; y < text.size.y; y++) {
+        for (i32 x = 0;  x < text.size.x; x++) {
+            const Vec2I pos {
+                position.x + x,
+                position.y + y
+            };
+
+            if (pos.x < 0 || pos.x >= size.x || pos.y < 0 || pos.y >= size.y) continue;
+
+            const u8 coverage = text.pixels[y * text.size.x + x];
+            if (!coverage || !color.a) continue;
+
+            if (coverage == 255 && color.a == 255) {
+                surface->SetPixel(pos, color);
+                continue;
+            }
+
+            const f32 alpha = coverage * color.a / 65025.0f;
+
+            Color result = Lerp(*surface->GetPixelAt(pos.x, pos.y), color, alpha);
+            result.a = 255;
+
+            surface->SetPixel(pos, result);
+        }
+
+    }
+}
