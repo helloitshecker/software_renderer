@@ -348,14 +348,6 @@ constexpr inline f32 EdgeFunction(const Vec2F a, const Vec2F b, const Vec2F p) {
     return ap.x * ab.y - ap.y * ab.x;
 }
 
-constexpr inline bool IsPointInsideTriangle(const Vec2F a, const Vec2F b, const Vec2F c, const Vec2F p) {
-    const f32 e0 = EdgeFunction(a, b, p);
-    const f32 e1 = EdgeFunction(b, c, p);
-    const f32 e2 = EdgeFunction(c, a, p);
-
-    return (e0 >= 0 && e1 >= 0 && e2 >= 0) || (e0 <= 0 && e1 <= 0 && e2 <= 0);
-}
-
 constexpr inline Color Lerp(Color a, Color b, f32 t)
 {
     t = std::clamp(t, 0.0f, 1.0f);
@@ -518,4 +510,21 @@ constexpr Vec4<T> Lerp(
     T t) noexcept
 {
     return a + (b - a) * t;
+}
+
+template<std::floating_point T>
+Mat4<T> LookAt(
+    const Vec3<T>& eye,
+    const Vec3<T>& target,
+    const Vec3<T>& worldUp) noexcept {
+    const Vec3<T> forward = Normalize(target - eye);
+    const Vec3<T> right = Normalize(Cross(forward, worldUp));
+    const Vec3<T> up = Cross(right, forward);
+
+    return {{
+        right.x,    right.y,    right.z,    -Dot(right, eye),
+        up.x,       up.y,       up.z,       -Dot(up, eye),
+        -forward.x, -forward.y, -forward.z, Dot(forward, eye),
+        0,          0,          0,          1
+    }};
 }

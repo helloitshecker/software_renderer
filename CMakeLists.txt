@@ -24,6 +24,7 @@ add_executable(software_renderer
     Font.hpp
     Font.cpp
     Time.hpp
+    Camera.hpp
 )
 
 include(GNUInstallDirs)

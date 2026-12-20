@@ -7,6 +7,7 @@
 #include <Renderer.hpp>
 #include <Font.hpp>
 #include <Time.hpp>
+#include <Camera.hpp>
 
 const std::vector<Vertex3D> vertices {
     // Back
@@ -56,9 +57,11 @@ int main(int argc, char* argv[]) {
     Renderer renderer(surface);
 
     Font font{};
-    if (!font.Load("../../Roboto-Regular.ttf", 16)) {
+    if (!font.Load("../../Cookie-Regular.ttf", 40)) {
         std::println(stderr, "Failed to load font file!");
     }
+
+    Camera camera{};
 
     const auto fps_static = font.Rasterize("FPS:");
 
@@ -85,19 +88,18 @@ int main(int argc, char* argv[]) {
         const f32 fps = 1.0f / delta;
         const auto fps_dynamic = font.Rasterize(std::format("{:.2f}", fps));
 
-
-
         angle += delta;
-        const Mat4F model = Translate(Vec3F{0.0f, 0.0f, -1.5f + std::sin(angle) * 2.0f}) * RotateY(angle) * RotateX(angle * 0.7f);
-        const Mat4F mvp = projection * model;
+        const Mat4F model = RotateY(angle) * RotateX(angle * 0.5f);
+        const Mat4F view = camera.View();
+        const Mat4F mvp = projection * view * model;
 
         renderer.Clear({0, 0, 0, 255});
         renderer.DrawPolygon(vertices, indices, mvp, Renderer::RasterMode::FILL);
 
-
         // Text draw always at end, need it :)
         renderer.DrawText(fps_static, {20, 20}, {255, 255, 255, 255});
-        renderer.DrawText(fps_dynamic, {60, 20}, {252, 227, 3, 255});
+        renderer.DrawText(fps_dynamic, {100, 20}, {252, 227, 3, 255});
+
         window.Update();
     }
 
