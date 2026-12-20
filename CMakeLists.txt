@@ -1,0 +1,29 @@
+cmake_minimum_required(VERSION 3.16)
+
+project(software_renderer LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+find_package(SDL3 CONFIG REQUIRED)
+
+include_directories(${CMAKE_SOURCE_DIR})
+
+add_executable(software_renderer
+    main.cpp
+    Window.cpp
+    Window.hpp
+    Types.hpp
+    Surface.hpp
+    Surface.cpp
+)
+
+include(GNUInstallDirs)
+install(TARGETS software_renderer
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+)
+
+
+target_link_libraries(software_renderer PRIVATE SDL3::SDL3)
