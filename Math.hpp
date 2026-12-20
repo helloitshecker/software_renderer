@@ -235,6 +235,12 @@ using Mat4D = Mat4<f64>;
 struct Vertex2D {
     Vec2F position{};
     Color color{255, 255, 255, 255};
+    f32 depth{};
+};
+
+struct Vertex3D {
+    Vec3D position{};
+    Color color{255, 255, 255, 255};
 };
 
 constexpr inline Vec2I NDCToScreen(const Vec2I size, const Vec2F point) {

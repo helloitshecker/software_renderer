@@ -25,6 +25,7 @@ static constexpr Color Baycentric(
 
 void Renderer::Clear(const Color color) {
     SDL_ClearSurface(surface->surface, color.r, color.g, color.b, color.a);
+    std::fill(depthBuffer.begin(), depthBuffer.end(), std::numeric_limits<f32>::infinity());
 }
 
 void Renderer::Update() {
@@ -74,7 +75,7 @@ void Renderer::FillTriangle(Vertex2D a, Vertex2D b, Vertex2D c) {
     if (EdgeFunction(a.position, b.position, c.position) == 0.0f) return;
 
     const f32 area = EdgeFunction(a.position, b.position, c.position);
-    if (area == 0.0f) return;
+    if (area <= 0.0f) return;
     const f32 invArea = 1.0f / area;
 
     const i32 minX = std::max(0, static_cast<i32>(std::floor(std::min({a.position.x,b.position.x,c.position.x}))));
@@ -90,13 +91,20 @@ void Renderer::FillTriangle(Vertex2D a, Vertex2D b, Vertex2D c) {
             const f32 e1 = EdgeFunction(c.position, a.position, p);
             const f32 e2 = EdgeFunction(a.position, b.position, p);
 
-            const bool inside = (e0 >= 0 && e1 >= 0 && e2 >= 0) || (e0 <= 0 && e1 <= 0 && e2 <= 0);
+            const bool notinside = (e0 < 0 || e1 < 0 || e2 < 0);
 
-            if (!inside) continue;
+            if (notinside) continue;
 
             const f32 u = e0 * invArea;
             const f32 v = e1 * invArea;
             const f32 w = e2 * invArea;
+
+            const f32 depth = a.depth * u + b.depth * v + c.depth * w;
+            const u64 index = static_cast<u64>(y) * size.x + x;
+
+            if (depth >= depthBuffer[index]) continue;
+
+            depthBuffer[index] = depth;
 
             const Color color = Baycentric(a.color, b.color, c.color, u, v, w);
 
@@ -131,6 +139,29 @@ void Renderer::DrawPolygon(const std::vector<Vertex2D>& vertices, const std::vec
         assert(indices[i] < vertices.size() && indices[i+1] < vertices.size() && indices[i+2] < vertices.size());
         DrawTriangle(vertices[indices[i]], vertices[indices[i+1]], vertices[indices[i+2]], mode);
     }
+}
+
+void Renderer::DrawPolygon(const std::vector<Vertex3D>& vertices, const std::vector<u32>& indices, const Mat4F& mvp, const RasterMode mode) {
+    std::vector<Vertex2D> projected(vertices.size());
+
+    for (std::size_t i = 0; i < vertices.size(); i++) {
+
+        const Vertex3D& vertex = vertices[i];
+        const Vec4F clip = mvp * Vec4F(vertex.position.x, vertex.position.y, vertex.position.z, 1.0f);
+
+        // Temp restriction until clipping is impl
+        if (clip.w <= 0.0f) return;
+
+        const Vec3F ndc = clip.xyz() / clip.w;
+
+        projected[i] = {
+            {ndc.x, ndc.y},
+            vertex.color,
+            ndc.z
+        };
+    }
+
+    DrawPolygon(projected, indices, mode);
 }
 
 void Renderer::DrawText(const TextBitmap& text, const Vec2I position, const Color color) {
