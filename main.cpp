@@ -8,6 +8,7 @@
 #include <Font.hpp>
 #include <Time.hpp>
 #include <Camera.hpp>
+#include <Events.hpp>
 
 const std::vector<Vertex3D> vertices {
     // Back
@@ -49,7 +50,7 @@ int main(int argc, char* argv[]) {
     Window window("Hello World", {640, 640});
     if (!window.Create()) {
         std::println(stderr, "Failed to create window!");
-        exit(-1);
+        exit(EXIT_FAILURE);
     }
 
     Surface* surface = window.GetSurface();
@@ -57,11 +58,14 @@ int main(int argc, char* argv[]) {
     Renderer renderer(surface);
 
     Font font{};
-    if (!font.Load("../../Cookie-Regular.ttf", 40)) {
+    if (!font.Load("Roboto-Regular.ttf", 40)) {
         std::println(stderr, "Failed to load font file!");
+        exit(EXIT_FAILURE);
     }
 
     Camera camera{};
+    
+    EventHandler eventHandler{};
 
     const auto fps_static = font.Rasterize("FPS:");
 
@@ -78,9 +82,12 @@ int main(int argc, char* argv[]) {
         );
 
     f32 angle = 0.0f;
+    
+    bool shouldClose = false;
 
-    while (!window.ShouldClose()) {
+    while (!shouldClose) {
 
+        // Frame time calculation
         const auto notLastFrame = Clock::now();
         const f32 delta = std::chrono::duration<f32>(notLastFrame - lastFrame).count();
         lastFrame = notLastFrame;
@@ -88,10 +95,53 @@ int main(int argc, char* argv[]) {
         const f32 fps = 1.0f / delta;
         const auto fps_dynamic = font.Rasterize(std::format("{:.2f}", fps));
 
+        // Calculation
+
         angle += delta;
         const Mat4F model = RotateY(angle) * RotateX(angle * 0.5f);
         const Mat4F view = camera.View();
         const Mat4F mvp = projection * view * model;
+
+        // Handle input
+        SDL_Event event;
+        const auto events = eventHandler.Parse(&event); 
+
+        for (u64 i = 0; i < events.len; i++) {
+            const auto& current = events[i];
+            
+            switch (current.type) {
+                case EventType::WINDOW_CLOSE:
+                    shouldClose = true;
+                    break;
+                case EventType::KEY_DOWN:
+                    switch (current.data.keyCode) {
+                        case KeyCode::UP:
+                            camera.position += 10.0f * camera.Forward() * delta;
+                            break;
+                        case KeyCode::DOWN:
+                            camera.position -= 10.0f * camera.Forward() * delta;
+                            break;
+                        case KeyCode::LEFT:
+                            camera.position -= 10.0f * camera.Right() * delta;
+                            break;
+                        case KeyCode::RIGHT:
+                            camera.position += 10.0f * camera.Right() * delta;
+                            break;
+                        default:
+                            break;
+                    }
+                case EventType::KEY_UP:
+                    break;
+                case EventType::MOUSE_DOWN:
+                    break;
+                case EventType::MOUSE_UP:
+                    break;
+                case EventType::MOUSE_MOVE:
+                    break;
+            }
+        }
+
+        // Draw
 
         renderer.Clear({0, 0, 0, 255});
         renderer.DrawPolygon(vertices, indices, mvp, Renderer::RasterMode::FILL);

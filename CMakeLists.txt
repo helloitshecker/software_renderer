@@ -25,6 +25,9 @@ add_executable(software_renderer
     Font.cpp
     Time.hpp
     Camera.hpp
+    Events.hpp
+    Events.cpp
+    KeyCodes.hpp
 )
 
 include(GNUInstallDirs)
@@ -35,3 +38,9 @@ install(TARGETS software_renderer
 
 
 target_link_libraries(software_renderer PRIVATE SDL3::SDL3 Freetype::Freetype)
+
+add_custom_target(run
+    COMMAND software_renderer
+    DEPENDS software_renderer
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+)

@@ -2,6 +2,7 @@
 #include <string>
 #include <Types.hpp>
 #include <Surface.hpp>
+#include <Events.hpp>
 
 class Window {
     void* window;
@@ -15,7 +16,6 @@ public:
 
     bool Create();
     Surface* GetSurface();
-    bool ShouldClose();
     void Update();
 
     Vec2I Size();

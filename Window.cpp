@@ -1,4 +1,5 @@
 #include "Window.hpp"
+#include "Types.hpp"
 #include <SDL3/SDL.h>
 #include <string>
 
@@ -39,23 +40,8 @@ Surface* Window::GetSurface() {
     return surobj;
 }
 
-bool Window::ShouldClose() {
-    return shouldClose;
-}
-
 void Window::Update() {
-    SDL_Event event;
-    while (SDL_PollEvent(&event)) {
-        switch (event.type) {
-        case SDL_EVENT_QUIT:
-                shouldClose = true;
-                break;
-        }
-    }
-
     SDL_UpdateWindowSurface(static_cast<SDL_Window*>(window));
-    // TODO: Change this ples
-    // SDL_Delay(16);
 }
 
 Vec2I Window::Size() {
