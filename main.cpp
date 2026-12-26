@@ -36,14 +36,23 @@ const std::vector<u32> indices {
 };
 */
 
+/*
 const std::vector<Vertex3D> vertices {
     {{0.0f, -0.5f, 0.0f}, {255, 255, 255}, {0.5f, 0.0f}},
     {{-0.5f, 0.5f, 0.0f}, {255, 255, 255}, {0.0f, 1.0f}},
     {{0.5f, 0.5f, 0.0f},  {255, 255, 255}, {1.0f, 1.0f}}
 };
+*/
+
+const std::vector<Vertex3D> vertices {
+    {{-0.5f, -0.5f, 0.0f}, {}, {0.0f, 0.0f}},
+    {{0.5f, -0.5f, 0.0f},  {}, {1.0f, 0.0f}},
+    {{0.5f, 0.5f, 0.0f},   {}, {1.0f, 1.0f}},
+    {{-0.5f, 0.5f, 0.0f},  {}, {0.0f, 1.0f}},
+};
 
 const std::vector<u32> indices {
-    0, 1, 2
+    0, 1, 2, 2, 3, 0
 };
 
 int main(int argc, char* argv[]) {
@@ -77,7 +86,8 @@ int main(int argc, char* argv[]) {
     }
 
     Camera camera{};
-    
+    camera.position += camera.Forward();
+
     EventHandler eventHandler{};
 
     const auto fps_static = font.Rasterize("FPS:");
@@ -124,7 +134,7 @@ int main(int argc, char* argv[]) {
         // Calculation
 
         angle += delta;
-        const Mat4F model = RotateY(std::numbers::pi_v<f32>); // 180deg rotation
+        const Mat4F model = RotateY(std::numbers::pi_v<f32> * 0.5f * std::sin(angle));
         const Mat4F view = camera.View();
         const Mat4F mvp = projection * view * model;
 

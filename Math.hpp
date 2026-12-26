@@ -310,6 +310,7 @@ struct Vertex2D {
     Color color{255, 255, 255, 255};
     Vec2F uv{};
     f32 depth{};
+    f32 invW;
 };
 
 struct Vertex3D {
@@ -322,6 +323,7 @@ struct ClipVertex {
     Vec4F position{};
     Color color{};
     Vec2F uv{};
+    f32 invW{};
 };
 
 using ClipBuffer = std::array<ClipVertex, 9>;

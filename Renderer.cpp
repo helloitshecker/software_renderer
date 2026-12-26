@@ -100,6 +100,7 @@ static Vertex2D ProjectVertex(const ClipVertex& vertex) {
         vertex.color,
         vertex.uv,
         vertex.position.z * invW,
+        invW
     };
 }
 
@@ -125,10 +126,15 @@ static constexpr Color Barycentric(
     };
 }
 
-static constexpr Vec2F Barycentric(Vec2F uv0, Vec2F uv1, Vec2F uv2, f32 u, f32 v, f32 w) {
-    
+static constexpr Vec2F Barycentric(Vec2F uv0, Vec2F uv1, Vec2F uv2, f32 a, f32 b, f32 c, f32 invWa, f32 invWb, f32 invWc) {
+    const f32 sum = a*invWa + b*invWb + c*invWc;
+
+    a = (a*invWa) / sum;
+    b = (b*invWb) / sum;
+    c = (c*invWc) / sum;
+
     const auto interpolate = [=](f32 x, f32 y, f32 z) {
-        return x*u + y*v + z*w;
+        return x*a + y*b + z*c;
     };
 
     return {
@@ -226,13 +232,17 @@ void Renderer::FillTriangle(Vertex2D a, Vertex2D b, Vertex2D c, const u64 textur
                 const Color color = Barycentric(a.color, b.color, c.color, u, v, w);
                 surface->SetPixel({x, y}, color);
             } else {
-                const Vec2F texpos = Barycentric(a.uv, b.uv, c.uv, u, v, w);
+                const Vec2F texpos = Barycentric(a.uv, b.uv, c.uv, u, v, w, a.invW, b.invW, c.invW);
                 // equivalent to GL_NEAREST
                 const auto& texture = textures[textureID];
-                const Vec2I texposa = {
+                Vec2I texposa = {
                     static_cast<i32>(texpos.x * texture.w),
                     static_cast<i32>(texpos.y * texture.h)
                 };
+
+                // GL_REPEAT
+                if (texposa.x >= texture.w) texposa.x = 0;
+                if (texposa.y >= texture.h) texposa.y = 0;
                 surface->SetPixel({x, y}, texture[texposa]);
             }
         }
