@@ -1,3 +1,4 @@
+#include "Texture.hpp"
 #include <Window.hpp>
 #include <cstdlib>
 #include <print>
@@ -110,13 +111,18 @@ int main(int argc, char* argv[]) {
         exit(EXIT_FAILURE);
     }
 
-    Texture imgTex{
-        .w = img->w,
-        .h = img->h,
-        .data = img->pixels
-    };
+    // Ik its low res but i thought this is more funny :)
+    Image lowpolysmiley("assets/textures/lowpolysmiley.png");
+    if (!lowpolysmiley.Get()) {
+        std::println(stderr, "Couldn't load \"assets/textures/lowpolysmiley.png\"");
+        exit(EXIT_FAILURE);
+    }
 
-    renderer.PushTexture(imgTex);
+    Texture imgTex{imgC};
+    Texture lowpolysmileyTex{lowpolysmiley};
+
+    const auto imgTexID = renderer.PushTexture(imgTex);
+    const auto imgTexLowPolySmileyID = renderer.PushTexture(lowpolysmileyTex);
 
     f32 angle = 0.0f;    
     bool shouldClose = false;
@@ -180,7 +186,7 @@ int main(int argc, char* argv[]) {
         // Draw
 
         renderer.Clear({0, 0, 0, 255});
-        renderer.DrawPolygon(vertices, indices, mvp, Renderer::RasterMode::FILL, 0);
+        renderer.DrawPolygon(vertices, indices, mvp, Renderer::RasterMode::FILL, imgTexLowPolySmileyID);
 
         // Text draw always at end, need it :)
         renderer.DrawText(fps_static, {20, 20}, {255, 255, 255, 255});

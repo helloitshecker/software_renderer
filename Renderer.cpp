@@ -1,9 +1,11 @@
 #include "Renderer.hpp"
+#include "Texture.hpp"
 #include "Types.hpp"
 #include <SDL3/SDL.h>
 #include <cmath>
 #include <Math.hpp>
 #include <array>
+#include <Sampler.hpp>
 
 static constexpr std::array<Vec4F, 6> clipPlanes {{
     {1, 0, 0, 1},
@@ -232,18 +234,16 @@ void Renderer::FillTriangle(Vertex2D a, Vertex2D b, Vertex2D c, const u64 textur
                 const Color color = Barycentric(a.color, b.color, c.color, u, v, w);
                 surface->SetPixel({x, y}, color);
             } else {
-                const Vec2F texpos = Barycentric(a.uv, b.uv, c.uv, u, v, w, a.invW, b.invW, c.invW);
-                // equivalent to GL_NEAREST
-                const auto& texture = textures[textureID];
-                Vec2I texposa = {
-                    static_cast<i32>(texpos.x * texture.w),
-                    static_cast<i32>(texpos.y * texture.h)
-                };
+                const Vec2F uv = Barycentric(a.uv, b.uv, c.uv, u, v, w, a.invW, b.invW, c.invW);
+                const Vec2I pixel = {x, y};
+                const Texture& texture = textures[textureID];
 
-                // GL_REPEAT
-                if (texposa.x >= texture.w) texposa.x = 0;
-                if (texposa.y >= texture.h) texposa.y = 0;
-                surface->SetPixel({x, y}, texture[texposa]);
+                Sampler sampler{};
+                sampler.wrapModeU = TextureWrapMode::REPEAT;
+                sampler.wrapModeV = TextureWrapMode::REPEAT;
+                sampler.filterMode = TextureFilterMode::LINEAR;
+
+                surface->SetPixel({x, y}, sampler.Sample(texture, uv));
             }
         }
     }

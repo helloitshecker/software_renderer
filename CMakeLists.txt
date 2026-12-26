@@ -30,6 +30,8 @@ add_executable(software_renderer
     KeyCodes.hpp
     Image.hpp
     Image.cpp
+    Texture.hpp
+    Sampler.hpp
 )
 
 include(GNUInstallDirs)

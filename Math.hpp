@@ -362,6 +362,7 @@ constexpr inline Vec2F Lerp(Vec2F a, Vec2F b, f32 t) {
     };
 }
 
+
 template<typename T>
 constexpr T Dot(const Vec3<T>& a, const Vec3<T>& b) noexcept {
     return a.x * b.x + a.y * b.y + a.z * b.z;
