@@ -9,7 +9,9 @@
 #include <Time.hpp>
 #include <Camera.hpp>
 #include <Events.hpp>
+#include <Image.hpp>
 
+/*
 const std::vector<Vertex3D> vertices {
     // Back
     {{-0.5f, -0.5f, -0.5f}, {255,   0,   0, 255}}, // 0
@@ -31,6 +33,17 @@ const std::vector<u32> indices {
     5, 1, 2,  5, 2, 6, // Right
     3, 7, 6,  3, 6, 2, // Top
     0, 1, 5,  0, 5, 4  // Bottom
+};
+*/
+
+const std::vector<Vertex3D> vertices {
+    {{0.0f, -0.5f, 0.0f}, {255, 255, 255}, {0.5f, 0.0f}},
+    {{-0.5f, 0.5f, 0.0f}, {255, 255, 255}, {0.0f, 1.0f}},
+    {{0.5f, 0.5f, 0.0f},  {255, 255, 255}, {1.0f, 1.0f}}
+};
+
+const std::vector<u32> indices {
+    0, 1, 2
 };
 
 int main(int argc, char* argv[]) {
@@ -71,7 +84,6 @@ int main(int argc, char* argv[]) {
 
     auto lastFrame = Clock::now();
 
-
     const auto size = surface->Size();
     const f32 aspect = static_cast<f32>(size.x) / size.y;
     const Mat4F projection = Perspective(
@@ -81,8 +93,22 @@ int main(int argc, char* argv[]) {
         100.0f
         );
 
-    f32 angle = 0.0f;
-    
+    Image imgC("assets/textures/wall.jpg");
+    const auto img = imgC.Get();
+    if (!img) {
+        std::println(stderr, "Couldn't load \"assets/textures/wall.jpg\"");
+        exit(EXIT_FAILURE);
+    }
+
+    Texture imgTex{
+        .w = img->w,
+        .h = img->h,
+        .data = img->pixels
+    };
+
+    renderer.PushTexture(imgTex);
+
+    f32 angle = 0.0f;    
     bool shouldClose = false;
 
     while (!shouldClose) {
@@ -98,7 +124,7 @@ int main(int argc, char* argv[]) {
         // Calculation
 
         angle += delta;
-        const Mat4F model = RotateY(angle) * RotateX(angle * 0.5f);
+        const Mat4F model = RotateY(std::numbers::pi_v<f32>); // 180deg rotation
         const Mat4F view = camera.View();
         const Mat4F mvp = projection * view * model;
 
@@ -144,7 +170,7 @@ int main(int argc, char* argv[]) {
         // Draw
 
         renderer.Clear({0, 0, 0, 255});
-        renderer.DrawPolygon(vertices, indices, mvp, Renderer::RasterMode::FILL);
+        renderer.DrawPolygon(vertices, indices, mvp, Renderer::RasterMode::FILL, 0);
 
         // Text draw always at end, need it :)
         renderer.DrawText(fps_static, {20, 20}, {255, 255, 255, 255});

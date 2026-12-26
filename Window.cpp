@@ -1,5 +1,4 @@
 #include "Window.hpp"
-#include "Types.hpp"
 #include <SDL3/SDL.h>
 #include <string>
 

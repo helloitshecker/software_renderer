@@ -308,17 +308,20 @@ using Mat4D = Mat4<f64>;
 struct Vertex2D {
     Vec2F position{};
     Color color{255, 255, 255, 255};
+    Vec2F uv{};
     f32 depth{};
 };
 
 struct Vertex3D {
     Vec3F position{};
     Color color{255, 255, 255, 255};
+    Vec2F uv{};
 };
 
 struct ClipVertex {
     Vec4F position{};
     Color color{};
+    Vec2F uv{};
 };
 
 using ClipBuffer = std::array<ClipVertex, 9>;
@@ -330,6 +333,7 @@ constexpr inline Vec2I NDCToScreen(const Vec2I size, const Vec2F point) {
     );
 }
 
+// Returns the area of triangle * 2 + the sign tells the side of c from the edge
 constexpr inline f32 EdgeFunction(const Vec2F a, const Vec2F b, const Vec2F p) {
     const auto ab = b - a;
     const auto ap = p - a ;
@@ -346,6 +350,13 @@ constexpr inline Color Lerp(Color a, Color b, f32 t)
         static_cast<u8>(std::lerp(a.g, b.g, t) + 0.5f),
         static_cast<u8>(std::lerp(a.b, b.b, t) + 0.5f),
         static_cast<u8>(std::lerp(a.a, b.a, t) + 0.5f)
+    };
+}
+
+constexpr inline Vec2F Lerp(Vec2F a, Vec2F b, f32 t) {
+    return {
+        std::lerp(a.x, b.x, t),
+        std::lerp(a.y, b.y, t)
     };
 }
 

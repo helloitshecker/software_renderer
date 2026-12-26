@@ -1,4 +1,5 @@
 #include "Renderer.hpp"
+#include "Types.hpp"
 #include <SDL3/SDL.h>
 #include <cmath>
 #include <Math.hpp>
@@ -22,7 +23,8 @@ static ClipVertex Intersect(const ClipVertex& a,
 
     return {
         Lerp(a.position, b.position, t),
-        Lerp(a.color, b.color, t)
+        Lerp(a.color, b.color, t),
+        Lerp(a.uv, b.uv, t)
     };
 }
 
@@ -96,11 +98,12 @@ static Vertex2D ProjectVertex(const ClipVertex& vertex) {
             vertex.position.y * invW
         },
         vertex.color,
-        vertex.position.z * invW
+        vertex.uv,
+        vertex.position.z * invW,
     };
 }
 
-static constexpr Color Baycentric(
+static constexpr Color Barycentric(
     Color a, Color b, Color c,
     f32 u, f32 v, f32 w)
 {
@@ -108,7 +111,9 @@ static constexpr Color Baycentric(
     const auto interpolate = [=](u8 x, u8 y, u8 z)
     {
         return static_cast<u8>(
-            std::clamp(x*u + y*v + z*w, 0.0f, 255.0f) + 0.5f
+            std::round(
+                std::clamp(x*u + y*v + z*w, 0.0f, 255.0f)
+            )
         );
     };
 
@@ -117,6 +122,18 @@ static constexpr Color Baycentric(
         interpolate(a.g, b.g, c.g),
         interpolate(a.b, b.b, c.b),
         interpolate(a.a, b.a, c.a),
+    };
+}
+
+static constexpr Vec2F Barycentric(Vec2F uv0, Vec2F uv1, Vec2F uv2, f32 u, f32 v, f32 w) {
+    
+    const auto interpolate = [=](f32 x, f32 y, f32 z) {
+        return x*u + y*v + z*w;
+    };
+
+    return {
+        interpolate(uv0.x, uv1.x, uv2.x),
+        interpolate(uv0.y, uv1.y, uv2.y),
     };
 }
 
@@ -167,7 +184,7 @@ void Renderer::DrawLine(const Vertex2D a, const Vertex2D b) {
     }
 }
 
-void Renderer::FillTriangle(Vertex2D a, Vertex2D b, Vertex2D c) {
+void Renderer::FillTriangle(Vertex2D a, Vertex2D b, Vertex2D c, const u64 textureID) {
     const auto size = surface->Size();
     if (EdgeFunction(a.position, b.position, c.position) == 0.0f) return;
 
@@ -182,16 +199,18 @@ void Renderer::FillTriangle(Vertex2D a, Vertex2D b, Vertex2D c) {
 
     for (i32 y = minY; y <= maxY; y++) {
         for (i32 x = minX; x <= maxX; x++) {
+            // Gets to the center of the pixel
             const Vec2F p {x + 0.5f, y + 0.5f};
 
+            // Edge function for 3 triangles PBC, PCA, PAB
             const f32 e0 = EdgeFunction(b.position, c.position, p);
             const f32 e1 = EdgeFunction(c.position, a.position, p);
             const f32 e2 = EdgeFunction(a.position, b.position, p);
 
-            const bool notinside = (e0 < 0 || e1 < 0 || e2 < 0);
+            // Check in bound
+            if (e0 < 0 || e1 < 0 || e2 < 0) continue;
 
-            if (notinside) continue;
-
+            // Get how much area for each point in normalized form
             const f32 u = e0 * invArea;
             const f32 v = e1 * invArea;
             const f32 w = e2 * invArea;
@@ -203,14 +222,24 @@ void Renderer::FillTriangle(Vertex2D a, Vertex2D b, Vertex2D c) {
 
             depthBuffer[index] = depth;
 
-            const Color color = Baycentric(a.color, b.color, c.color, u, v, w);
-
-            surface->SetPixel({x, y}, color);
+            if (textureID == U64MAX) {
+                const Color color = Barycentric(a.color, b.color, c.color, u, v, w);
+                surface->SetPixel({x, y}, color);
+            } else {
+                const Vec2F texpos = Barycentric(a.uv, b.uv, c.uv, u, v, w);
+                // equivalent to GL_NEAREST
+                const auto& texture = textures[textureID];
+                const Vec2I texposa = {
+                    static_cast<i32>(texpos.x * texture.w),
+                    static_cast<i32>(texpos.y * texture.h)
+                };
+                surface->SetPixel({x, y}, texture[texposa]);
+            }
         }
     }
 }
 
-void Renderer::DrawTriangle(Vertex2D a, Vertex2D b, Vertex2D c, const RasterMode mode) {
+void Renderer::DrawTriangle(Vertex2D a, Vertex2D b, Vertex2D c, const RasterMode mode, const u64 textureID) {
     const Vec2I size = surface->Size();
 
     // NDC -> SS
@@ -225,7 +254,7 @@ void Renderer::DrawTriangle(Vertex2D a, Vertex2D b, Vertex2D c, const RasterMode
         DrawLine(c, a);
         break;
     case Renderer::RasterMode::FILL:
-        FillTriangle(a, b, c);
+        FillTriangle(a, b, c, textureID);
         break;
     }
 }
@@ -238,7 +267,7 @@ void Renderer::DrawPolygon(const std::vector<Vertex2D>& vertices, const std::vec
     }
 }
 
-void Renderer::DrawPolygon(const std::vector<Vertex3D>& vertices, const std::vector<u32>& indices, const Mat4F& mvp, const RasterMode mode) {
+void Renderer::DrawPolygon(const std::vector<Vertex3D>& vertices, const std::vector<u32>& indices, const Mat4F& mvp, const RasterMode mode, const u64 textureID) {
     assert(indices.size() % 3 == 0);
 
     std::vector<ClipVertex> transformed(vertices.size());
@@ -246,7 +275,8 @@ void Renderer::DrawPolygon(const std::vector<Vertex3D>& vertices, const std::vec
     for (u64 i = 0; i < vertices.size(); i++) {
         transformed[i] = {
             mvp * Vec4F(vertices[i].position, 1.0f),
-            vertices[i].color
+            vertices[i].color,
+            vertices[i].uv
         };
     }
 
@@ -289,7 +319,8 @@ void Renderer::DrawPolygon(const std::vector<Vertex3D>& vertices, const std::vec
                 projected[0],
                 projected[j],
                 projected[j + 1],
-                mode
+                mode,
+                textureID
                 );
         }
     }
@@ -324,4 +355,10 @@ void Renderer::DrawText(const TextBitmap& text, const Vec2I position, const Colo
         }
 
     }
+}
+
+
+u64 Renderer::PushTexture(const Texture& texture) {
+    textures.push_back(texture);
+    return textures.size()-1;
 }

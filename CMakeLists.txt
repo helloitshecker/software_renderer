@@ -28,6 +28,8 @@ add_executable(software_renderer
     Events.hpp
     Events.cpp
     KeyCodes.hpp
+    Image.hpp
+    Image.cpp
 )
 
 include(GNUInstallDirs)
