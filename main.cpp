@@ -1,7 +1,6 @@
 #include "Texture.hpp"
 #include <Window.hpp>
 #include <cstdlib>
-#include <iterator>
 #include <print>
 #include <string_view>
 #include <Math.hpp>
@@ -11,55 +10,7 @@
 #include <Camera.hpp>
 #include <Events.hpp>
 #include <Image.hpp>
-
 #include "Duck.hpp"
-
-/*
-const std::vector<Vertex3D> vertices {
-    // Back
-    {{-0.5f, -0.5f, -0.5f}, {255,   0,   0, 255}}, // 0
-    {{ 0.5f, -0.5f, -0.5f}, {  0, 255,   0, 255}}, // 1
-    {{ 0.5f,  0.5f, -0.5f}, {  0,   0, 255, 255}}, // 2
-    {{-0.5f,  0.5f, -0.5f}, {255, 255,   0, 255}}, // 3
-
-    // Front
-    {{-0.5f, -0.5f,  0.5f}, {255,   0, 255, 255}}, // 4
-    {{ 0.5f, -0.5f,  0.5f}, {  0, 255, 255, 255}}, // 5
-    {{ 0.5f,  0.5f,  0.5f}, {255, 255, 255, 255}}, // 6
-    {{-0.5f,  0.5f,  0.5f}, {255, 128,   0, 255}}  // 7
-};
-
-const std::vector<u32> indices {
-    4, 5, 6,  4, 6, 7, // Front
-    1, 0, 3,  1, 3, 2, // Back
-    0, 4, 7,  0, 7, 3, // Left
-    5, 1, 2,  5, 2, 6, // Right
-    3, 7, 6,  3, 6, 2, // Top
-    0, 1, 5,  0, 5, 4  // Bottom
-};
-*/
-
-/*
-const std::vector<Vertex3D> vertices {
-    {{0.0f, -0.5f, 0.0f}, {255, 255, 255}, {0.5f, 0.0f}},
-    {{-0.5f, 0.5f, 0.0f}, {255, 255, 255}, {0.0f, 1.0f}},
-    {{0.5f, 0.5f, 0.0f},  {255, 255, 255}, {1.0f, 1.0f}}
-};
-*/
-
-/*
-const std::vector<Vertex3D> vertices {
-    {{-0.5f, -0.5f, 0.0f}, {}, {0.0f, 0.0f}},
-    {{0.5f, -0.5f, 0.0f},  {}, {1.0f, 0.0f}},
-    {{0.5f, 0.5f, 0.0f},   {}, {1.0f, 1.0f}},
-    {{-0.5f, 0.5f, 0.0f},  {}, {0.0f, 1.0f}},
-};
-
-const std::vector<u32> indices {
-    0, 1, 2, 2, 3, 0
-};
-*/
-
 
 int main(int argc, char* argv[]) {
 #ifdef __linux__
@@ -109,7 +60,7 @@ int main(int argc, char* argv[]) {
         100.0f
         );
 
-    Image img("assets/textures/duck.png");
+    Image img(duck::texturePath);
     if (!img.Get()) {
         std::println(stderr, "Failed to load texture!");
         exit(EXIT_FAILURE);

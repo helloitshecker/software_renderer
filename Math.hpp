@@ -315,8 +315,8 @@ struct Vertex2D {
 
 struct Vertex3D {
     Vec3F position{};
-    Color color{255, 255, 255, 255};
     Vec2F uv{};
+    Vec3F normal{};
 };
 
 struct ClipVertex {

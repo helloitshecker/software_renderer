@@ -285,7 +285,7 @@ void Renderer::DrawPolygon(const std::vector<Vertex3D>& vertices, const std::vec
     for (u64 i = 0; i < vertices.size(); i++) {
         transformed[i] = {
             mvp * Vec4F(vertices[i].position, 1.0f),
-            vertices[i].color,
+            {},
             vertices[i].uv
         };
     }
