@@ -1,16 +1,18 @@
 #include "Texture.hpp"
 #include <Window.hpp>
 #include <cstdlib>
+#include <iterator>
 #include <print>
 #include <string_view>
 #include <Math.hpp>
-#include <vector>
 #include <Renderer.hpp>
 #include <Font.hpp>
 #include <Time.hpp>
 #include <Camera.hpp>
 #include <Events.hpp>
 #include <Image.hpp>
+
+#include "Duck.hpp"
 
 /*
 const std::vector<Vertex3D> vertices {
@@ -45,6 +47,7 @@ const std::vector<Vertex3D> vertices {
 };
 */
 
+/*
 const std::vector<Vertex3D> vertices {
     {{-0.5f, -0.5f, 0.0f}, {}, {0.0f, 0.0f}},
     {{0.5f, -0.5f, 0.0f},  {}, {1.0f, 0.0f}},
@@ -55,6 +58,8 @@ const std::vector<Vertex3D> vertices {
 const std::vector<u32> indices {
     0, 1, 2, 2, 3, 0
 };
+*/
+
 
 int main(int argc, char* argv[]) {
 #ifdef __linux__
@@ -104,26 +109,16 @@ int main(int argc, char* argv[]) {
         100.0f
         );
 
-    Image imgC("assets/textures/wall.jpg");
-    const auto img = imgC.Get();
-    if (!img) {
-        std::println(stderr, "Couldn't load \"assets/textures/wall.jpg\"");
+    Image img("assets/textures/duck.png");
+    if (!img.Get()) {
+        std::println(stderr, "Failed to load texture!");
         exit(EXIT_FAILURE);
     }
 
-    // Ik its low res but i thought this is more funny :)
-    Image lowpolysmiley("assets/textures/lowpolysmiley.png");
-    if (!lowpolysmiley.Get()) {
-        std::println(stderr, "Couldn't load \"assets/textures/lowpolysmiley.png\"");
-        exit(EXIT_FAILURE);
-    }
+    Texture texture0{img};
+    u64 texture0ID = renderer.PushTexture(texture0);
 
-    Texture imgTex{imgC};
-    Texture lowpolysmileyTex{lowpolysmiley};
-
-    const auto imgTexID = renderer.PushTexture(imgTex);
-    const auto imgTexLowPolySmileyID = renderer.PushTexture(lowpolysmileyTex);
-
+    
     f32 angle = 0.0f;    
     bool shouldClose = false;
 
@@ -140,7 +135,7 @@ int main(int argc, char* argv[]) {
         // Calculation
 
         angle += delta;
-        const Mat4F model = RotateY(std::numbers::pi_v<f32> * 0.5f * std::sin(angle));
+        const Mat4F model = RotateY(std::numbers::pi_v<f32> * 0.5f * angle);
         const Mat4F view = camera.View();
         const Mat4F mvp = projection * view * model;
 
@@ -186,7 +181,7 @@ int main(int argc, char* argv[]) {
         // Draw
 
         renderer.Clear({0, 0, 0, 255});
-        renderer.DrawPolygon(vertices, indices, mvp, Renderer::RasterMode::FILL, imgTexLowPolySmileyID);
+        renderer.DrawPolygon(duck::vertices, duck::indices, mvp, Renderer::RasterMode::FILL, texture0ID);
 
         // Text draw always at end, need it :)
         renderer.DrawText(fps_static, {20, 20}, {255, 255, 255, 255});
