@@ -5,6 +5,7 @@
 #include <Font.hpp>
 #include <vector>
 #include <limits>
+#include <Mesh.hpp>
 #include <Texture.hpp>
 
 class Renderer {
@@ -25,14 +26,11 @@ public:
         depthBuffer.resize(static_cast<u64>(size.x) * size.y, std::numeric_limits<f32>::infinity());
     }
 
-    u64 PushTexture(const Texture& texture);
-
     void Clear(const Color color);
     void Update();
     void DrawLine(Vertex2D a, Vertex2D b);
-    void FillTriangle(Vertex2D a, Vertex2D b, Vertex2D c, const u64 textureID = U64MAX);
-    void DrawTriangle(Vertex2D a, Vertex2D b, Vertex2D c, const RasterMode mode, const u64 textureID = U64MAX);
-    void DrawPolygon(const std::vector<Vertex2D>& vertices, const std::vector<u32>& indices, const RasterMode mode);
-    void DrawPolygon(const std::vector<Vertex3D>& vertices, const std::vector<u32>& indices, const Mat4F& mvp, const RasterMode mode, const u64 textureID = U64MAX);
+    void FillTriangle(Vertex2D a, Vertex2D b, Vertex2D c, const Texture& texture);
+    void DrawTriangle(Vertex2D a, Vertex2D b, Vertex2D c, const RasterMode mode, const Texture& texture);
     void DrawText(const TextBitmap& text, const Vec2I position, const Color color);
+    void DrawMesh(const Mesh& mesh, const Mat4F& transform, const Texture& texture);
 };

@@ -192,7 +192,7 @@ void Renderer::DrawLine(const Vertex2D a, const Vertex2D b) {
     }
 }
 
-void Renderer::FillTriangle(Vertex2D a, Vertex2D b, Vertex2D c, const u64 textureID) {
+void Renderer::FillTriangle(Vertex2D a, Vertex2D b, Vertex2D c, const Texture& texture) {
     const auto size = surface->Size();
     if (EdgeFunction(a.position, b.position, c.position) == 0.0f) return;
 
@@ -230,13 +230,12 @@ void Renderer::FillTriangle(Vertex2D a, Vertex2D b, Vertex2D c, const u64 textur
 
             depthBuffer[index] = depth;
 
-            if (textureID == U64MAX) {
+            if (!texture.data) {
                 const Color color = Barycentric(a.color, b.color, c.color, u, v, w);
                 surface->SetPixel({x, y}, color);
             } else {
                 const Vec2F uv = Barycentric(a.uv, b.uv, c.uv, u, v, w, a.invW, b.invW, c.invW);
                 const Vec2I pixel = {x, y};
-                const Texture& texture = textures[textureID];
 
                 Sampler sampler{};
                 sampler.wrapModeU = TextureWrapMode::REPEAT;
@@ -249,7 +248,7 @@ void Renderer::FillTriangle(Vertex2D a, Vertex2D b, Vertex2D c, const u64 textur
     }
 }
 
-void Renderer::DrawTriangle(Vertex2D a, Vertex2D b, Vertex2D c, const RasterMode mode, const u64 textureID) {
+void Renderer::DrawTriangle(Vertex2D a, Vertex2D b, Vertex2D c, const RasterMode mode, const Texture& texture) {
     const Vec2I size = surface->Size();
 
     // NDC -> SS
@@ -264,75 +263,8 @@ void Renderer::DrawTriangle(Vertex2D a, Vertex2D b, Vertex2D c, const RasterMode
         DrawLine(c, a);
         break;
     case Renderer::RasterMode::FILL:
-        FillTriangle(a, b, c, textureID);
+        FillTriangle(a, b, c, texture);
         break;
-    }
-}
-
-void Renderer::DrawPolygon(const std::vector<Vertex2D>& vertices, const std::vector<u32>& indices, const RasterMode mode) {
-    assert(indices.size() % 3 == 0);
-    for (u64 i = 0; i < indices.size(); i+=3) {
-        assert(indices[i] < vertices.size() && indices[i+1] < vertices.size() && indices[i+2] < vertices.size());
-        DrawTriangle(vertices[indices[i]], vertices[indices[i+1]], vertices[indices[i+2]], mode);
-    }
-}
-
-void Renderer::DrawPolygon(const std::vector<Vertex3D>& vertices, const std::vector<u32>& indices, const Mat4F& mvp, const RasterMode mode, const u64 textureID) {
-    assert(indices.size() % 3 == 0);
-
-    std::vector<ClipVertex> transformed(vertices.size());
-
-    for (u64 i = 0; i < vertices.size(); i++) {
-        transformed[i] = {
-            mvp * Vec4F(vertices[i].position, 1.0f),
-            {},
-            vertices[i].uv
-        };
-    }
-
-    ClipBuffer clipped{};
-    std::array<Vertex2D, 9> projected{};
-
-    for (std::size_t i = 0; i < indices.size(); i += 3) {
-        assert(indices[i]     < vertices.size());
-        assert(indices[i + 1] < vertices.size());
-        assert(indices[i + 2] < vertices.size());
-
-        const auto& a = transformed[indices[i]];
-        const auto& b = transformed[indices[i + 1]];
-        const auto& c = transformed[indices[i + 2]];
-
-        // Homogeneous clipping
-        const u32 count = ClipTriangle(a, b, c, clipped);
-
-        if (count < 3)
-            continue;
-
-        // Perspective division
-        bool valid = true;
-
-        for (u32 j = 0; j < count; ++j) {
-            if (clipped[j].position.w <= 0.0f) {
-                valid = false;
-                break;
-            }
-
-            projected[j] = ProjectVertex(clipped[j]);
-        }
-
-        if (!valid)
-            continue;
-
-        // Triangulate the resulting convex polygon
-        for (u32 j = 1; j + 1 < count; ++j) {
-            DrawTriangle(
-                projected[0],
-                projected[j],
-                projected[j + 1],
-                mode,
-                textureID
-                );
-        }
     }
 }
 
@@ -368,7 +300,61 @@ void Renderer::DrawText(const TextBitmap& text, const Vec2I position, const Colo
 }
 
 
-u64 Renderer::PushTexture(const Texture& texture) {
-    textures.push_back(texture);
-    return textures.size()-1;
+void Renderer::DrawMesh(const Mesh& mesh, const Mat4F& transform, const Texture& texture) {
+    assert(mesh.indices.size() % 3 == 0);
+
+    std::vector<ClipVertex> transformed(mesh.vertices.size());
+
+    for (u64 i = 0; i < mesh.vertices.size(); i++) {
+        transformed[i] = {
+            transform * Vec4F(mesh.vertices[i], 1.0f),
+            {},
+            mesh.uvs[i]
+        };
+    }
+
+    ClipBuffer clipped{};
+    std::array<Vertex2D, 9> projected{};
+
+    for (std::size_t i = 0; i < mesh.indices.size(); i += 3) {
+        assert(mesh.indices[i]     < mesh.vertices.size());
+        assert(mesh.indices[i + 1] < mesh.vertices.size());
+        assert(mesh.indices[i + 2] < mesh.vertices.size());
+
+        const auto& a = transformed[mesh.indices[i]];
+        const auto& b = transformed[mesh.indices[i + 1]];
+        const auto& c = transformed[mesh.indices[i + 2]];
+
+        // Homogeneous clipping
+        const u32 count = ClipTriangle(a, b, c, clipped);
+
+        if (count < 3)
+            continue;
+
+        // Perspective division
+        bool valid = true;
+
+        for (u32 j = 0; j < count; ++j) {
+            if (clipped[j].position.w <= 0.0f) {
+                valid = false;
+                break;
+            }
+
+            projected[j] = ProjectVertex(clipped[j]);
+        }
+
+        if (!valid)
+            continue;
+
+        for (u32 j = 1; j + 1 < count; ++j) {
+            DrawTriangle(
+                projected[0],
+                projected[j],
+                projected[j + 1],
+                RasterMode::FILL,
+                texture
+            );
+        }
+    }
 }
+

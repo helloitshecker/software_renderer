@@ -76,10 +76,7 @@ def parse_obj(path):
                         f1[0] += len(vertices) #pyright: ignore 
                     if f2[0] < 0: #pyright: ignore
                         f2[0] += len(vertices) #pyright: ignore
-
-                    vertexindices.append(f0[0])
-                    vertexindices.append(f1[0])
-                    vertexindices.append(f2[0])
+                
                 if f0[1] != None:
                     if f0[1] < 0: #pyright: ignore
                         f0[1] += len(uvs) #pyright: ignore
@@ -87,10 +84,7 @@ def parse_obj(path):
                         f1[1] += len(uvs) #pyright: ignore 
                     if f2[1] < 0: #pyright: ignore
                         f2[1] += len(uvs) #pyright: ignore
-
-                    uvindices.append(f0[1])
-                    uvindices.append(f1[1])
-                    uvindices.append(f2[1])
+                
                 if f0[2] != None:
                     if f0[2] < 0: #pyright: ignore
                         f0[2] += len(normals) #pyright: ignore
@@ -98,15 +92,38 @@ def parse_obj(path):
                         f1[2] += len(normals) #pyright: ignore 
                     if f2[2] < 0: #pyright: ignore
                         f2[2] += len(normals) #pyright: ignore
+                
+                if f0[0] == None:
+                    f0[0] = -1
+                    f1[0] = -1
+                    f2[0] = -1
+                
+                if f0[1] == None:
+                    f0[1] = -1
+                    f1[1] = -1
+                    f2[1] = -1
+                
+                if f0[2] == None:
+                    f0[2] = -1
+                    f1[2] = -1
+                    f2[2] = -1
 
-                    normalindices.append(f0[2])
-                    normalindices.append(f1[2])
-                    normalindices.append(f2[2])
+                vertexindices.append(f0[0])
+                vertexindices.append(f1[0])
+                vertexindices.append(f2[0])
+                uvindices.append(f0[1])
+                uvindices.append(f1[1])
+                uvindices.append(f2[1])
+                normalindices.append(f0[2])
+                normalindices.append(f1[2])
+                normalindices.append(f2[2])
+                
             case _:
                 debug(f"Discarded: {line}")
 
     timeend = time.time()
-
+    unique = set(zip(vertexindices, uvindices, normalindices))
+    
     debug(f"Vertex Count: {len(vertices)}")
     debug(f"UV Count:     {len(uvs)}")
     debug(f"Normal Count: {len(normals)}")
@@ -114,6 +131,7 @@ def parse_obj(path):
     debug(f"UV Index Count:     {len(uvindices)}")
     debug(f"Normal Index Count: {len(normalindices)}")
     debug(f"Time Taken to parse: {int((timeend-timestart)*1000)}ms")
+    debug(f"Unique vertices: {len(unique)}")
 
     return [
         vertices,
@@ -124,25 +142,14 @@ def parse_obj(path):
         normalindices
     ]
 
-def baketofile(filename, data):
-    vertices = data[0]
-    uvs = data[1]
-    normals = data[2]
-    vertexindices = data[3]
-    uvindices = data[4]
-    normalindices = data[5]
-
+def baketofile(filename, vertices, uvs, normals, indices):
     with open(filename, "wb") as file:
         header = struct.pack(
-            "<8q",
+            "<4q",
             4122545413955139894,
             1,
             len(vertices),
-            len(uvs),
-            len(normals),
-            len(vertexindices),
-            len(uvindices),
-            len(normalindices)
+            len(indices),
         )
 
         file.write(header)
@@ -150,10 +157,30 @@ def baketofile(filename, data):
         np.asarray(vertices, dtype="<f4").tofile(file)
         np.asarray(uvs, dtype="<f4").tofile(file)
         np.asarray(normals, dtype="<f4").tofile(file)
+        np.asarray(indices, dtype="<i4").tofile(file)
 
-        np.asarray(vertexindices, dtype="<i4").tofile(file)
-        np.asarray(uvindices, dtype="<i4").tofile(file)
-        np.asarray(normalindices, dtype="<i4").tofile(file)
+def unify_indices(vertices, uvs, normals, vertexindices, uvindices, normalindices):
+    lookup = {}
+
+    newvertices = []
+    newuvs = []
+    newnormals = []
+    indices = []
+
+    for v, vt, vn in zip(vertexindices, uvindices, normalindices, strict=True):
+        key = (v, vt, vn)
+
+        if key not in lookup:
+            lookup[key] = len(newvertices)
+
+            newvertices.append(vertices[v])
+            newuvs.append(uvs[vt] if vt != -1 else [0.0, 0.0])
+            newnormals.append(normals[vn] if vn != -1 else [0.0, 0.0, 0.0])
+
+        indices.append(lookup[key])
+
+    return [newvertices, newuvs, newnormals, indices]
+
 
 if __name__ == '__main__':
 
@@ -168,7 +195,9 @@ if __name__ == '__main__':
     
     print(f"Parsing {args.input}...")
     parsed = parse_obj(args.input)
+    print("Unifying Indices...")
+    unified = unify_indices(*parsed)
     print("Parsing Complete")
     print(f"Writing to {args.output}...")
-    baketofile(args.output, parsed) 
+    baketofile(args.output, *unified) 
     print("Write complete :)")
