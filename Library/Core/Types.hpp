@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 #include <assert.h>
+#include <span>
 
 using u8 	= std::uint8_t;
 using u16 	= std::uint16_t;
@@ -31,6 +32,8 @@ constexpr u8  U8MIN  = 0;
 constexpr u16 U16MIN = 0;
 constexpr u32 U32MIN = 0;
 constexpr u64 U64MIN = 0;
+
+using BinaryView = std::span<const u8>;
 
 struct Color {
     uint8_t r;

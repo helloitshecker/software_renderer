@@ -1,34 +1,30 @@
 #include "Window.hpp"
 #include <SDL3/SDL.h>
+#include <SDL3/SDL_video.h>
 #include <string>
 
-std::string window_title;
-Vec2I window_size;
+Window::Window(const WindowCreateInfo& createInfo, Error& error) {
+    if (!SDL_Init(SDL_INIT_VIDEO)) {
+        error = Error("Failed to initialize SDL!");
+        return;
+    }
 
-
-Window::Window(const std::string& title, Vec2I size) {
-    if (!SDL_Init(SDL_INIT_VIDEO)) return;
-    window_title = title;
-    window_size = size;
-}
-
-bool Window::Create() {
-    window = SDL_CreateWindow(window_title.c_str(), window_size.x, window_size.y, 0);
+    window = SDL_CreateWindow(createInfo.title.c_str(), createInfo.size.x, createInfo.size.y, createInfo.fullscreen?SDL_WINDOW_FULLSCREEN:0 | createInfo.resizable?SDL_WINDOW_RESIZABLE:0);
     if (!window) {
         SDL_Quit();
-        return false;
+        error = Error("Failed to create window!");
+        return;
     }
 
     surface = SDL_GetWindowSurface(static_cast<SDL_Window*>(window));
     if (!surface) {
         SDL_DestroyWindow(static_cast<SDL_Window*>(window));
         SDL_Quit();
-        return false;
+        error = Error("Couldn't create window surface!");
+        return;
     }
 
-
-
-    return true;
+    error = Error();
 }
 
 Surface* Window::GetSurface() {

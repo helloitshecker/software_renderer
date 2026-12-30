@@ -1,20 +1,31 @@
 #include "Font.hpp"
+#include <freetype/freetype.h>
 
 Font::~Font() {
     if (face) FT_Done_Face(face);
     if (library) FT_Done_FreeType(library);
 }
 
-bool Font::Load(const std::string& fontPath, const u32 fontSize) {
-    if (!fontSize) return false;
-    if (!library && FT_Init_FreeType(&library)) return false;
+Font::Font(const FontCreateInfo& createInfo, Error& error) {
+    if (!createInfo.size) {
+        error = Error("Invalid Font Size!");
+        return;
+    }
+    if (!library && FT_Init_FreeType(&library)) {
+        error = Error("Failed to initialize FreeType Library!");
+        return;
+    }
 
     FT_Face newFace{};
-    if (FT_New_Face(library, fontPath.c_str(), 0, &newFace)) return false;
+    if (FT_New_Memory_Face(library, createInfo.view.data(), static_cast<FT_Long>(createInfo.view.size()), 0, &newFace)) {
+        error = Error("Failed to create Font Face!");
+        return;
+    }
 
-    if (FT_Set_Pixel_Sizes(newFace, 0, fontSize)) {
+    if (FT_Set_Pixel_Sizes(newFace, 0, createInfo.size)) {
         FT_Done_Face(newFace);
-        return false;
+        error = Error("Failed to create glyph!");
+        return;
     }
 
     if (face) FT_Done_Face(face);
@@ -25,7 +36,7 @@ bool Font::Load(const std::string& fontPath, const u32 fontSize) {
 
     // Render all printable characters into buffer
     for (u32 c = FirstChar; c <= LastChar; c++) {
-        if (FT_Load_Char(face, c, FT_LOAD_RENDER)) return false;
+        if (FT_Load_Char(face, c, FT_LOAD_RENDER)) return ;
 
         const auto slot = face->glyph;
         const auto& src = slot->bitmap;
@@ -46,7 +57,7 @@ bool Font::Load(const std::string& fontPath, const u32 fontSize) {
         glyph.offset = static_cast<u32>(bitmap.size());
 
         if (!src.width || !src.rows) continue;
-        if (src.pixel_mode != FT_PIXEL_MODE_GRAY) return false;
+        if (src.pixel_mode != FT_PIXEL_MODE_GRAY) return ;
 
         const u8* row = src.buffer;
 
@@ -60,7 +71,8 @@ bool Font::Load(const std::string& fontPath, const u32 fontSize) {
         }
     }
 
-    return true;
+    error = Error();
+    return;
 }
 
 TextBitmap Font::Rasterize(std::string_view text) const {

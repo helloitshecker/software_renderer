@@ -1,7 +1,7 @@
 #pragma once
-#include <Types.hpp>
-#include <Math.hpp>
-#include <Texture.hpp>
+#include <Core/Types.hpp>
+#include <Core/Math.hpp>
+#include <Renderer/Texture.hpp>
 
 enum class TextureFilterMode {
     NEAREST,
@@ -40,8 +40,8 @@ private:
 
     constexpr const Color& FilterNearest(const Texture& texture, const Vec2F uv) {
         const Vec2I texel = {
-            texture.w * static_cast<i32>(uv.x),
-            texture.h * static_cast<i32>(uv.y)
+            static_cast<i32>(texture.w * uv.x),
+            static_cast<i32>(texture.h * uv.y)
         };
 
         return texture[texel];

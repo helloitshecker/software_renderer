@@ -1,12 +1,12 @@
 #pragma once
-#include <Surface.hpp>
-#include <Types.hpp>
-#include <Math.hpp>
-#include <Font.hpp>
+#include <Window/Surface.hpp>
+#include <Core/Types.hpp>
+#include <Core/Math.hpp>
+#include <Renderer/Font.hpp>
 #include <vector>
 #include <limits>
-#include <Mesh.hpp>
-#include <Texture.hpp>
+#include <Importer/Mesh.hpp>
+#include <Renderer/Texture.hpp>
 
 class Renderer {
 private:

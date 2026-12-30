@@ -1,9 +1,9 @@
 #pragma once
 
-#include <Math.hpp>
 #include <algorithm>
 #include <numbers>
 #include <cmath>
+#include <Core/Math.hpp>
 
 struct Camera {
     Vec3F position{0, 0, 3};

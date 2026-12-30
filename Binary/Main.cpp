@@ -1,19 +1,28 @@
-#include "Texture.hpp"
-#include <Window.hpp>
 #include <cstdlib>
+#include <limits>
 #include <print>
 #include <string_view>
-#include <Math.hpp>
-#include <Renderer.hpp>
-#include <Font.hpp>
-#include <Time.hpp>
-#include <Camera.hpp>
-#include <Events.hpp>
-#include <Image.hpp>
-#include <IO.hpp>
-#include <Mesh.hpp>
+#include <Window/Window.hpp>
+#include <Renderer/Texture.hpp>
+#include <Core/Math.hpp>
+#include <Renderer/Renderer.hpp>
+#include <Renderer/Font.hpp>
+#include <Core/Time.hpp>
+#include <Renderer/Camera.hpp>
+#include <Window/Events.hpp>
+#include <Core/Image.hpp>
+#include <Core/IO.hpp>
+#include <Importer/Mesh.hpp>
+#include <Core/Error.hpp>
 
-int main(int argc, char* argv[]) {
+constexpr inline void EXITONERROR(Error& error) {
+    if (error) {
+        std::println(stderr, "ERROR: {}", error.msg);
+        exit(EXIT_FAILURE);
+    }
+}
+
+constexpr inline void LINUX_PATCH_0() {
 #ifdef __linux__
     // X11 aliases bare en_IN to ISO8859-1, which has no Compose table.
     const char* category = "LC_ALL";
@@ -27,32 +36,70 @@ int main(int argc, char* argv[]) {
         setenv(category, "C.UTF-8", 1);
     }
 #endif
-    Window window("Hello World", {640, 640});
-    if (!window.Create()) {
-        std::println(stderr, "Failed to create window!");
-        exit(EXIT_FAILURE);
-    }
+}
+
+int main(int argc, char* argv[]) {
+
+    LINUX_PATCH_0();
+
+    Error error;
+
+    const WindowCreateInfo windowCreateInfo {
+        .title = "6969",
+        .size = {1920, 1080},
+        .fullscreen = true,
+        .resizable = false
+    };
+
+    Window window(windowCreateInfo, error);
+    EXITONERROR(error);
 
     Surface* surface = window.GetSurface();
 
     Renderer renderer(surface);
 
-    Font font{};
-    if (!font.Load("Roboto-Regular.ttf", 40)) {
-        std::println(stderr, "Failed to load font file!");
-        exit(EXIT_FAILURE);
-    }
+    File fontFile({
+            "Assets/Fonts/Comic-Regular.ttf", 
+            FileOpenMode::READ
+        }, error);
+    EXITONERROR(error);
+
+    auto fontBin = fontFile.Read();
+
+    const FontCreateInfo fontCreateInfo {
+        .view = fontBin,
+        .size = 40
+    };
+
+    Font font(fontCreateInfo, error);
+    EXITONERROR(error);
 
     Camera camera{};
     camera.position += camera.Up();
 
     EventHandler eventHandler{};
 
-    IO::File duckbin{"assets/models/duck.bin", IO::OpenMode::READ};
+    File duckFile({"Assets/Models/Duck.bin", FileOpenMode::READ}, error);
+    EXITONERROR(error);
 
-    Mesh duck(duckbin);
+    const auto duckBin = duckFile.Read();
 
+    Mesh duckMesh({duckBin}, error);
+    EXITONERROR(error);
+
+    File duckTexFile({"Assets/Textures/duck.png", FileOpenMode::READ}, error);
+    EXITONERROR(error);
+
+    const auto duckTexBin = duckTexFile.Read();
+
+    Image duckTexImg({duckTexBin}, error);
+    EXITONERROR(error);
+
+    Texture duckTex({duckTexImg});
+    
     const auto fps_static = font.Rasterize("FPS:");
+
+    const auto keyboards = font.Rasterize("Arrow Keys to move, A,D to rotate Camera :)");
 
     auto lastFrame = Clock::now();
 
@@ -65,14 +112,6 @@ int main(int argc, char* argv[]) {
         100.0f
         );
 
-    Image img("assets/textures/duck.png");
-    if (!img.Get()) {
-        std::println(stderr, "Failed to load texture!");
-        exit(EXIT_FAILURE);
-    }
-
-    Texture texture0{img};
-    
     f32 angle = 0.0f;    
     bool shouldClose = false;
 
@@ -90,9 +129,9 @@ int main(int argc, char* argv[]) {
 
         angle += delta;
         //const Mat4F model = RotateY(std::numbers::pi_v<f32> * 0.5f * angle);
-        const Mat4F model = RotateY(std::numbers::pi_v<f32>) ;
+        const Mat4F model = RotateY(0.0f);
         const Mat4F view = camera.View();
-        const Mat4F mvp = projection * view * model;
+        const Mat4F transform = projection * view * model;
 
         // Handle input
         SDL_Event event;
@@ -119,6 +158,12 @@ int main(int argc, char* argv[]) {
                         case KeyCode::RIGHT:
                             camera.position += 10.0f * camera.Right() * delta;
                             break;
+                        case KeyCode::A:
+                            camera.yaw += std::numbers::pi_v<f32> * 0.1 * delta;
+                            break;
+                        case KeyCode::D:
+                            camera.yaw -= std::numbers::pi_v<f32> * 0.1 * delta;
+                            break;
                         default:
                             break;
                     }
@@ -137,11 +182,12 @@ int main(int argc, char* argv[]) {
 
         renderer.Clear({0, 0, 0, 255});
         
-        renderer.DrawMesh(duck, mvp, texture0);
+        renderer.DrawMesh(duckMesh, transform, duckTex);
 
         // Text draw always at end, need it :)
         renderer.DrawText(fps_static, {20, 20}, {255, 255, 255, 255});
-        renderer.DrawText(fps_dynamic, {100, 20}, {252, 227, 3, 255});
+        renderer.DrawText(fps_dynamic, {120, 20}, {252, 227, 3, 255});
+        renderer.DrawText(keyboards, {20, 1000}, {255, 255, 255, 255});
 
         window.Update();
     }

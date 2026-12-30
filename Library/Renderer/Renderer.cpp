@@ -1,11 +1,11 @@
 #include "Renderer.hpp"
-#include "Texture.hpp"
-#include "Types.hpp"
+#include <Renderer/Texture.hpp>
+#include <Core/Types.hpp>
 #include <SDL3/SDL.h>
 #include <cmath>
-#include <Math.hpp>
+#include <Core/Math.hpp>
 #include <array>
-#include <Sampler.hpp>
+#include <Renderer/Sampler.hpp>
 
 static constexpr std::array<Vec4F, 6> clipPlanes {{
     {1, 0, 0, 1},
@@ -230,7 +230,7 @@ void Renderer::FillTriangle(Vertex2D a, Vertex2D b, Vertex2D c, const Texture& t
 
             depthBuffer[index] = depth;
 
-            if (!texture.data) {
+            if (!texture) {
                 const Color color = Barycentric(a.color, b.color, c.color, u, v, w);
                 surface->SetPixel({x, y}, color);
             } else {
@@ -240,7 +240,7 @@ void Renderer::FillTriangle(Vertex2D a, Vertex2D b, Vertex2D c, const Texture& t
                 Sampler sampler{};
                 sampler.wrapModeU = TextureWrapMode::REPEAT;
                 sampler.wrapModeV = TextureWrapMode::REPEAT;
-                sampler.filterMode = TextureFilterMode::LINEAR;
+                sampler.filterMode = TextureFilterMode::NEAREST;
 
                 surface->SetPixel({x, y}, sampler.Sample(texture, uv));
             }

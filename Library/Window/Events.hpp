@@ -1,9 +1,9 @@
 #pragma once
 #include <SDL3/SDL_events.h>
-#include <Math.hpp>
-#include <Types.hpp>
+#include <Core/Math.hpp>
+#include <Core/Types.hpp>
 #include <vector>
-#include <KeyCodes.hpp>
+#include <Window/KeyCodes.hpp>
 
 enum class EventType {
     WINDOW_CLOSE,

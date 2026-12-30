@@ -1,6 +1,6 @@
 #pragma once
-
-#include <Math.hpp>
+#include "Core/IO.hpp"
+#include "Core/Types.hpp"
 #include <array>
 #include <vector>
 #include <string>
@@ -8,6 +8,9 @@
 
 #include <ft2build.h>
 #include FT_FREETYPE_H
+
+#include <Core/Math.hpp>
+#include <Core/Error.hpp>
 
 struct Glyph {
     u32 offset{};
@@ -19,6 +22,11 @@ struct Glyph {
 struct TextBitmap {
     std::vector<u8> pixels;
     Vec2I size{};
+};
+
+struct FontCreateInfo {
+    BinaryView view;
+    i32 size;
 };
 
 class Font {
@@ -33,10 +41,9 @@ class Font {
     FT_Face face{};
     i32 lineHeight{};
 public:
-    Font() = default;
     ~Font();
 
-    bool Load(const std::string& fontPath, const u32 fontSize);
+    Font(const FontCreateInfo& createInfo, Error& error);
     TextBitmap Rasterize(std::string_view text) const;
 
     const Glyph& GetGlyph(const unsigned char c) const {

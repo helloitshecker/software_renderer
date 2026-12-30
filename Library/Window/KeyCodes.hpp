@@ -1,5 +1,5 @@
 #pragma once
-#include <Types.hpp>
+#include <Core/Types.hpp>
 
 enum class KeyCode : u32 {
 UNKNOWN               = 0x00000000u,

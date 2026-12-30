@@ -1,6 +1,6 @@
 #pragma once
-#include <Types.hpp>
-#include <Math.hpp>
+#include <Core/Types.hpp>
+#include <Core/Math.hpp>
 #include <SDL3/SDL_surface.h>
 #include <assert.h>
 
